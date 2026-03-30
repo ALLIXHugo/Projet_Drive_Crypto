@@ -1,0 +1,329 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon Drive - {{ app.user.email }}{% endblock %}
+
+{% block stylesheets %}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body, html {
+            background-color: #181818 !important; 
+            color: #e3e3e3;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden; 
+        }
+        
+        /* Disposition Flexbox infaillible pour l'alignement */
+        .layout-wrapper {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        /* La barre latérale figée à gauche */
+        .sidebar-custom {
+            width: 260px;
+            background-color: #181818;
+            flex-shrink: 0;
+            padding: 20px;
+            border-right: 1px solid #333;
+        }
+        
+        /* Le panneau principal qui prend le reste de la place */
+        .main-custom {
+            flex-grow: 1;
+            background-color: #282828;
+            border-radius: 16px;
+            margin: 15px 15px 15px 0;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        /* Styles des boutons et textes */
+        .nav-link { color: #e3e3e3; border-radius: 24px; padding: 10px 20px; margin-bottom: 4px; font-weight: 500; }
+        .nav-link:hover, .nav-link.active { background-color: #333333; color: #fff; }
+        .btn-new { background-color: #c2e7ff; color: #001d35; border-radius: 16px; padding: 15px; font-weight: 600; border: none; }
+        .btn-new:hover { background-color: #a8d5f2; }
+        .table-dark-custom { color: #e3e3e3; width: 100%; }
+        .table-dark-custom th { color: #a0a0a0; border-bottom: 1px solid #444; padding-bottom: 15px; font-weight: 500; text-align: left; }
+        .table-dark-custom td { border-bottom: 1px solid #444; padding: 15px 5px; vertical-align: middle; }
+        .table-dark-custom tbody tr:hover { background-color: #333333; }
+        input[type="file"]::file-selector-button { border: none; background: #444; padding: 8px 16px; border-radius: 8px; color: white; cursor: pointer; margin-right: 15px; }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="layout-wrapper">
+    
+    <nav class="sidebar-custom d-flex flex-column">
+        <h4 class="text-white mb-4 px-2 d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill text-primary"></i> CryptoDrive
+        </h4>
+
+        <div class="mb-4">
+            {{ form_start(form) }}
+                <div class="d-flex flex-column gap-2">
+                    {{ form_widget(form.document, {'attr': {'class': 'form-control form-control-sm bg-dark text-light border-secondary'}}) }}
+                    {{ form_widget(form.save, {'attr': {'class': 'btn btn-new w-100 shadow-sm'}, 'label': 'Chiffrer le fichier'}) }}
+                </div>
+            {{ form_end(form) }}
+        </div>
+
+
+    </nav>
+
+    <main class="main-custom shadow">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="input-group w-50">
+                <span class="input-group-text bg-dark border-secondary text-secondary rounded-start-pill border-end-0">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" class="form-control bg-dark border-secondary text-light rounded-end-pill border-start-0" placeholder="Rechercher dans Drive...">
+            </div>
+            
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-secondary small">{{ app.user.email }}</span>
+                <a href="{{ path('app_logout') }}" class="btn btn-outline-danger btn-sm rounded-circle p-2" title="Déconnexion">
+                    <i class="bi bi-power"></i>
+                </a>
+            </div>
+        </div>
+
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ label }} bg-{{ label }} bg-opacity-25 border-{{ label }} text-{{ label }} rounded-3 mb-4">
+                    {% if label == 'success' %}
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                    {% elseif label == 'danger' %}
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    {% else %}
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                    {% endif %}
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endfor %}
+
+        <h4 class="mb-4 fw-normal">Mon Drive</h4>
+
+        <div class="table-responsive">
+            <table class="table-dark-custom">
+                <thead>
+                    <tr>
+                        <th style="width: 40%">Nom</th>
+                        <th style="width: 20%">Propriétaire</th>
+                        <th style="width: 20%">Modifié le</th>
+                        <th style="width: 10%">Taille</th>
+                        <th style="width: 10%" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fichier in fichiers %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="bi bi-file-earmark-lock2-fill fs-4 text-primary"></i>
+                                    <span class="fw-semibold">{{ fichier.nomFichier }}</span>
+                                </div>
+                            </td>
+                            <td>Moi</td>
+                            <td>{{ fichier.dateCreation ? fichier.dateCreation|date('d M Y') : 'N/A' }}</td>
+                            <td>{{ (fichier.taille / 1024)|number_format(0) }} Ko</td>
+                            <td class="text-end">
+                                <div class="btn-group align-items-center">
+                                    <button type="button" class="btn btn-sm btn-outline-light border-0" title="Partager"
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#shareModal"
+                                            data-action="{{ path('app_fichier_share', {'id': fichier.id}) }}"
+                                            data-nom="{{ fichier.nomFichier }}">
+                                        <i class="bi bi-person-plus"></i>
+                                    </button>                                    
+                                    <a href="{{ path('app_fichier_download', {'id': fichier.id}) }}" class="btn btn-sm btn-outline-light border-0" title="Télécharger">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0" title="Supprimer" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteModal"
+                                            data-action="{{ path('app_fichier_delete', {'id': fichier.id}) }}"
+                                            data-token="{{ csrf_token('delete' ~ fichier.id) }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+
+                    {% for partage in partages %}
+                        <tr class="bg-dark bg-opacity-50">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="bi bi-file-earmark-person-fill fs-4 text-success"></i>
+                                    <span class="fw-semibold">{{ partage.fichier.nomFichier }}</span>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-secondary">{{ partage.fichier.idUtilisateur.email }}</span></td>
+                            <td>{{ partage.datePartage ? partage.datePartage|date('d M Y') : 'N/A' }}</td>
+                            <td>{{ (partage.fichier.taille / 1024)|number_format(0) }} Ko</td>
+                            <td class="text-end">
+                                <div class="btn-group align-items-center">
+                                    <a href="{{ path('app_partage_download', {'id': partage.id}) }}" class="btn btn-sm btn-outline-light border-0" title="Télécharger le partage">
+                                        <i class="bi bi-download"></i>
+                                    </a>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0" title="Retirer de mon Drive" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#removeShareModal"
+                                            data-action="{{ path('app_partage_delete', {'id': partage.id}) }}"
+                                            data-token="{{ csrf_token('delete_share' ~ partage.id) }}">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+
+                    {% if fichiers is empty and partages is empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-secondary">
+                                <i class="bi bi-folder2-open fs-1 d-block mb-3"></i>
+                                Aucun fichier dans votre coffre-fort.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<!-- Supprimer -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary shadow-lg">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Confirmer la destruction</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir détruire ce fichier ?</p>
+                <p class="small text-secondary mb-0">Cette action supprimera la clé de chiffrement et le fichier physique de manière irréversible.</p>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                
+                <form id="deleteForm" method="post" action="" data-turbo="false">
+                    <input type="hidden" name="_token" id="deleteToken" value="">
+                    <button type="submit" class="btn btn-danger rounded-pill px-4">Oui, détruire</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Partager -->
+<div class="modal fade" id="shareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary shadow-lg">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-person-plus-fill text-primary me-2"></i>Partager un fichier</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="shareForm" method="post" action="" data-turbo="false">
+                <div class="modal-body">
+                    <p class="mb-3">Fichier : <strong id="shareFileName" class="text-primary"></strong></p>
+                    <div class="mb-3">
+                        <label for="email_partage" class="form-label text-secondary">Adresse email du collaborateur</label>
+                        <input type="email" class="form-control bg-dark border-secondary text-light" id="email_partage" name="email_partage" placeholder="exemple@etu.univ-smb.fr" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Partager</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="removeShareModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-light border-secondary shadow-lg">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-warning"><i class="bi bi-node-minus-fill me-2"></i>Retirer cet accès</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Voulez-vous vraiment retirer ce fichier de votre Drive ?</p>
+                <p class="small text-secondary mb-0">Cette action supprime votre accès au fichier. Le propriétaire original ne sera pas affecté et conservera son document.</p>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                
+                <form id="removeShareForm" method="post" action="" data-turbo="false">
+                    <input type="hidden" name="_token" id="removeShareToken" value="">
+                    <button type="submit" class="btn btn-warning rounded-pill px-4 text-dark fw-bold">Oui, retirer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    //Suppression
+    document.addEventListener('DOMContentLoaded', function() {
+        const deleteModal = document.getElementById('deleteModal');
+        
+        if (deleteModal) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                
+                const actionUrl = button.getAttribute('data-action');
+                const token = button.getAttribute('data-token');
+                
+                const form = deleteModal.querySelector('#deleteForm');
+                const tokenInput = deleteModal.querySelector('#deleteToken');
+                
+                form.action = actionUrl;
+                tokenInput.value = token;
+            });
+        }
+    });
+
+    // Partage
+    const shareModal = document.getElementById('shareModal');
+    if (shareModal) {
+        shareModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const actionUrl = button.getAttribute('data-action');
+            const nomFichier = button.getAttribute('data-nom');
+            
+            shareModal.querySelector('#shareForm').action = actionUrl;
+            shareModal.querySelector('#shareFileName').textContent = nomFichier;
+            shareModal.querySelector('#email_partage').value = ''; 
+        });
+    }
+
+    // Retrait d'un partage
+    const removeShareModal = document.getElementById('removeShareModal');
+    if (removeShareModal) {
+        removeShareModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const actionUrl = button.getAttribute('data-action');
+            const token = button.getAttribute('data-token');
+            
+            removeShareModal.querySelector('#removeShareForm').action = actionUrl;
+            removeShareModal.querySelector('#removeShareToken').value = token;
+        });
+    }
+    
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+
+{% endblock %}
+
